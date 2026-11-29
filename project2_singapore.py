@@ -4,11 +4,11 @@ import pandas as pd
 st.set_page_config(page_title="Punggol Smart Commute & Energy", page_icon="🌱", layout="centered")
 
 st.title("🌱 Punggol Green Commute & Home Energy Optimizer")
-st.caption("Aligned with Singapore Green Plan 2030 | Youth Sustainability Prototype")
+st.caption("Aligned with Singapore Green Plan 2030 | Youth Civic Tech Prototype")
 st.write("Analyze daily school commute carbon savings around Punggol and benchmark household electricity use against Singapore national averages.")
 
 tab1, tab2, tab3 = st.tabs(
-    ["🚆 Punggol Commute Carbon Tracker", "⚡ Singapore HDB Energy Benchmark", "📑 Policy & Campus Insights"]
+    ("🚆 Punggol Commute Carbon Tracker", "⚡ Singapore HDB Energy Benchmark", "📑 Policy & Campus Insights")
 )
 
 with tab1:
@@ -16,7 +16,7 @@ with tab1:
     distance_km = st.slider("One-way distance to campus (km)", min_value=1.0, max_value=25.0, value=5.0, step=0.5)
     mode = st.selectbox(
         "Primary Transport Mode",
-        ["MRT / Punggol LRT + Walk", "Public Bus", "Hybrid / EV Car", "Petrol Car / Grab"],
+        ("MRT / Punggol LRT + Walk", "Public Bus", "Hybrid / EV Car", "Petrol Car / Grab"),
     )
 
     emission_factors = {
@@ -28,8 +28,8 @@ with tab1:
 
     school_days = 200
     annual_km = distance_km * 2 * school_days
-    yearly_co2 = round(annual_km * emission_factors[mode], 1)
-    petrol_co2 = round(annual_km * emission_factors["Petrol Car / Grab"], 1)
+    yearly_co2 = round(annual_km * emission_factors.get(mode, 0.013), 1)
+    petrol_co2 = round(annual_km * emission_factors.get("Petrol Car / Grab", 0.192), 1)
     saved_co2 = round(petrol_co2 - yearly_co2, 1)
     trees_equivalent = round(saved_co2 / 21.0, 1)
 
@@ -40,8 +40,8 @@ with tab1:
 
     comp_df = pd.DataFrame(
         {
-            "Transport Mode": list(emission_factors.keys()),
-            "Annual CO₂ (kg)": [round(annual_km * factor, 1) for factor in emission_factors.values()],
+            "Transport Mode": tuple(emission_factors.keys()),
+            "Annual CO₂ (kg)": tuple(round(annual_km * factor, 1) for factor in emission_factors.values()),
         }
     )
     st.bar_chart(comp_df.set_index("Transport Mode"))
@@ -53,20 +53,29 @@ with tab1:
 
 with tab2:
     st.subheader("Singapore Household Electricity Comparison (kWh/month)")
+
+    national_avgs = {
+        "1- & 2-Room HDB": 175,
+        "3-Room HDB": 270,
+        "4-Room HDB": 370,
+        "5-Room / Exec HDB": 460,
+        "Condominium": 560,
+    }
+
     energy_df = pd.DataFrame(
         {
-            "Dwelling Type": ["1- & 2-Room HDB", "3-Room HDB", "4-Room HDB", "5-Room / Exec HDB", "Condominium"],
-            "National Avg (kWh)":,
+            "Dwelling Type": tuple(national_avgs.keys()),
+            "National Avg (kWh)": tuple(national_avgs.values()),
         }
     )
 
     col_a, col_b = st.columns(2)
     with col_a:
-        flat_type = st.selectbox("Select Dwelling Type", energy_df["Dwelling Type"], index=2)
+        flat_type = st.selectbox("Select Dwelling Type", tuple(national_avgs.keys()), index=2)
     with col_b:
         user_kwh = st.number_input("Your Monthly Usage (kWh from SP App/Bill)", min_value=50, max_value=2500, value=350)
 
-    avg_val = int(energy_df.loc[energy_df["Dwelling Type"] == flat_type, "National Avg (kWh)"].iloc[0])
+    avg_val = national_avgs.get(flat_type, 370)
     diff = user_kwh - avg_val
     est_co2_month = round(user_kwh * 0.408, 1)
 
@@ -80,10 +89,11 @@ with tab2:
     if diff <= 0:
         st.success(f"Great efficiency! Your household uses {abs(diff)} kWh LESS per month than the Singapore {flat_type} average.")
     else:
-        potential_save = round(user_kwh * 0.06)
+        potential_save_kwh = round(user_kwh * 0.06)
+        potential_save_sgd = round(potential_save_kwh * 0.32 * 12, 2)
         st.info(
             f"Your household uses {diff} kWh MORE than the Singapore {flat_type} average. "
-            f"Tip: Raising air-con temperature from 23°C to 25°C can save ~{potential_save} kWh/month."
+            f"Tip: Raising air-con temperature from 23°C to 25°C saves ~{potential_save_kwh} kWh/month (~S${potential_save_sgd}/year)."
         )
 
 with tab3:
