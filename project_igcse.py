@@ -5,7 +5,7 @@ st.set_page_config(page_title="IGCSE Weak-Spot Analyzer", page_icon="📚", layo
 
 st.title("📚 IGCSE Weak-Spot & Revision Analyzer")
 st.caption("Built for IGCSE Grade 10 Students | GIIS SMART Campus STEM Portfolio")
-st.write("Log your past-paper or mock scores by chapter to automatically rank your weakest topics.")
+st.write("Log your past-paper or mock scores by chapter to automatically rank your weakest syllabus topics.")
 
 if "scores" not in st.session_state:
     st.session_state.scores = [
@@ -18,7 +18,7 @@ with st.form("score_form", clear_on_submit=True):
     st.subheader("➕ Add a Past-Paper Topic Score")
     subject = st.selectbox(
         "IGCSE Subject",
-        [
+        (
             "Physics (0625)",
             "Chemistry (0620)",
             "Biology (0610)",
@@ -26,7 +26,7 @@ with st.form("score_form", clear_on_submit=True):
             "Additional Math (0606)",
             "Computer Science (0478)",
             "Economics (0455)",
-        ],
+        ),
     )
     topic = st.text_input("Chapter / Topic Name (e.g., Electricity, Stoichiometry, Calculus)")
     col1, col2 = st.columns(2)
@@ -59,21 +59,32 @@ if st.session_state.scores:
     df = pd.DataFrame(st.session_state.scores)
 
     st.divider()
+
+    # Summary KPI metrics
+    avg_score = round(df["Percentage"].mean(), 1)
+    weak_count = int((df["Percentage"] < 60).sum())
+    best_row = df.sort_values(by="Percentage", ascending=False).iloc[0]
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Overall Average", f"{avg_score}%")
+    m2.metric("Urgent Topics (<60%)", f"{weak_count}")
+    m3.metric("Strongest Topic", f"{best_row['Topic']} ({best_row['Percentage']}%)")
+
     st.subheader("📊 Topic Accuracy Overview (%)")
     chart_df = df.copy()
-    chart_df["Label"] = chart_df["Subject"].str.split(" ").str[0] + ": " + chart_df["Topic"]
+    chart_df["Label"] = chart_df["Subject"].str.slice(0, 8) + " | " + chart_df["Topic"]
     st.bar_chart(chart_df.set_index("Label")["Percentage"])
 
     st.subheader("🎯 Top 3 Priority Revision Topics")
     weakest = df.sort_values(by="Percentage", ascending=True).head(3)
     for _, row in weakest.iterrows():
         if row["Percentage"] < 60:
-            badge = "🔴 Urgent Revision Needed (<60%)"
+            badge = "🔴 Urgent: Re-read syllabus notes & solve 3 topical past papers"
         elif row["Percentage"] < 80:
-            badge = "🟡 Moderate — Practice More Past Questions (60–79%)"
+            badge = "🟡 Moderate: Review mark-scheme keywords & timed questions"
         else:
-            badge = "🟢 Strong — Maintain With Timed Papers (80%+)"
-        st.write(f"**{row['Subject']} | {row['Topic']}** — `{row['Percentage']}%` ({badge})")
+            badge = "🟢 Strong: Maintain with weekly mixed-paper practice"
+        st.write(f"**{row['Subject']} — {row['Topic']}** (`{row['Percentage']}%`): {badge}")
 
     st.subheader("📋 Full Score Log & Export")
     st.dataframe(df, use_container_width=True)
