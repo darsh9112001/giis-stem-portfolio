@@ -8,11 +8,7 @@ st.caption("Built for IGCSE Grade 10 Students | GIIS SMART Campus STEM Portfolio
 st.write("Log your past-paper or mock scores by chapter to automatically rank your weakest syllabus topics.")
 
 if "scores" not in st.session_state:
-    st.session_state.scores = [
-        {"Subject": "Physics (0625)", "Topic": "Electromagnetism", "Marks": 14, "Total": 25, "Percentage": 56.0},
-        {"Subject": "Chemistry (0620)", "Topic": "Organic Chemistry", "Marks": 19, "Total": 25, "Percentage": 76.0},
-        {"Subject": "Math (0580)", "Topic": "Trigonometry", "Marks": 22, "Total": 25, "Percentage": 88.0},
-    ]
+    st.session_state.scores = []
 
 with st.form("score_form", clear_on_submit=True):
     st.subheader("➕ Add a Past-Paper Topic Score")
@@ -27,19 +23,28 @@ with st.form("score_form", clear_on_submit=True):
             "Computer Science (0478)",
             "Economics (0455)",
         ),
+        index=None,
+        placeholder="Choose an IGCSE subject...",
     )
-    topic = st.text_input("Chapter / Topic Name (e.g., Electricity, Stoichiometry, Calculus)")
+    topic = st.text_input(
+        "Chapter / Topic Name",
+        placeholder="e.g., Electricity, Stoichiometry, Calculus",
+    )
     col1, col2 = st.columns(2)
     with col1:
-        marks = st.number_input("Marks Scored", min_value=0, max_value=200, value=18)
+        marks = st.number_input("Marks Scored", min_value=0, max_value=200, value=None, placeholder="Enter marks...")
     with col2:
-        total = st.number_input("Total Marks", min_value=1, max_value=200, value=25)
+        total = st.number_input("Total Marks", min_value=1, max_value=200, value=None, placeholder="Enter total...")
 
     submitted = st.form_submit_button("Add Topic Score")
 
 if submitted:
-    if not topic.strip():
-        st.error("Please enter a chapter or topic name before adding.")
+    if subject is None:
+        st.error("Please select an IGCSE subject.")
+    elif not topic.strip():
+        st.error("Please enter a chapter or topic name.")
+    elif marks is None or total is None:
+        st.error("Please enter both Marks Scored and Total Marks.")
     elif marks > total:
         st.error("Marks scored cannot be greater than total marks.")
     else:
@@ -48,27 +53,28 @@ if submitted:
             {
                 "Subject": subject,
                 "Topic": topic.strip(),
-                "Marks": marks,
-                "Total": total,
+                "Marks": int(marks),
+                "Total": int(total),
                 "Percentage": pct,
             }
         )
         st.success(f"Added {subject} — {topic.strip()}: {pct}%")
 
-if st.session_state.scores:
+if not st.session_state.scores:
+    st.info("👆 Enter your first past-paper topic score above to generate your accuracy chart and priority revision plan.")
+else:
     df = pd.DataFrame(st.session_state.scores)
 
     st.divider()
 
-    # Summary KPI metrics
     avg_score = round(df["Percentage"].mean(), 1)
     weak_count = int((df["Percentage"] < 60).sum())
-    best_row = df.sort_values(by="Percentage", ascending=False).iloc[0]
+    highest_score = df["Percentage"].max()
 
     m1, m2, m3 = st.columns(3)
     m1.metric("Overall Average", f"{avg_score}%")
     m2.metric("Urgent Topics (<60%)", f"{weak_count}")
-    m3.metric("Strongest Topic", f"{best_row['Topic']} ({best_row['Percentage']}%)")
+    m3.metric("Highest Score", f"{highest_score}%")
 
     st.subheader("📊 Topic Accuracy Overview (%)")
     chart_df = df.copy()
